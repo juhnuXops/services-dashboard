@@ -205,7 +205,77 @@ def check_telia(svc):
     details = relevant + ([f"Muita Telian häiriöitä käynnissä: {others}"] if others else [])
     return {
         "state": "issue" if relevant else "ok",
-        "summary": f"{len(relevant)} häiriö(tä) matkapuhelinverkossa" if relevant else "Ei häiriötiedotteita matkapuhelinverkosta",
+        "summary": (f"{len(relevant)} häiriö" if len(relevant) == 1 else f"{len(relevant)} häiriötä") + " matkapuhelinverkossa" if relevant else "Ei häiriötiedotteita matkapuhelinverkosta",
+        "details": details,
+    }
+
+
+def _municipalities(announcement):
+    loc = (announcement.get("locationDetails") or {}).get("roadAddressLocation") or {}
+    return {
+        (loc.get(k) or {}).get("municipality", "")
+        for k in ("primaryPoint", "secondaryPoint")
+    } - {""}
+
+
+def check_digitraffic(svc):
+    """Fintrafficin tieliikenteen tiedotteet (Digitraffic) valituissa kunnissa.
+
+    Liikennetiedotteet (onnettomuudet, häiriöt) = häiriö. Tietyöt näytetään vain lukumääränä.
+    """
+    url = ("https://tie.digitraffic.fi/api/traffic-message/v1/messages?inactiveHours=0"
+           "&includeAreaGeometry=false&situationType=TRAFFIC_ANNOUNCEMENT&situationType=ROAD_WORK")
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Digitraffic-User": "services-dashboard",
+                                               "Accept": "application/json", "Accept-Encoding": "identity"})
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    wanted = {m.lower() for m in svc.get("municipalities", [])}
+    incidents, roadworks = [], 0
+    for feature in data.get("features", []):
+        props = feature.get("properties", {})
+        ann = next((a for a in props.get("announcements", []) if a.get("language") == "FI"),
+                   (props.get("announcements") or [{}])[0])
+        if not {m.lower() for m in _municipalities(ann)} & wanted:
+            continue
+        if props.get("situationType") == "TRAFFIC_ANNOUNCEMENT":
+            what = ", ".join(f.get("name", "") for f in ann.get("features", []) if f.get("name"))
+            incidents.append((ann.get("title", "").strip().rstrip(".") + (f": {what}" if what else "")).strip())
+        else:
+            roadworks += 1
+    details = incidents[:5] + ([f"Tietöitä käynnissä: {roadworks}"] if roadworks else [])
+    return {
+        "state": "issue" if incidents else "ok",
+        "summary": (f"{len(incidents)} liikennetiedote" if len(incidents) == 1 else f"{len(incidents)} liikennetiedotetta") if incidents else "Ei liikennehäiriöitä pääteillä",
+        "details": details,
+    }
+
+
+def check_nysse(svc):
+    """Nyssen häiriötiedotteet (ITS Factory GTFS-RT service alerts, JSON).
+
+    Pitkäaikaiset tiedotteet (yli 7 vrk, esim. suljetut pysäkit) näytetään vain lukumääränä,
+    jotta kortti punastuu vain lyhytaikaisista häiriöistä.
+    """
+    data = get("https://data.itsfactory.fi/journeys/api/1/gtfs-rt/service-alerts/json")
+    now_ms = datetime.now(timezone.utc).timestamp() * 1000
+    acute, longterm = [], 0
+    for entity in data.get("entity", []):
+        alert = entity.get("alert", {})
+        periods = alert.get("active_period") or [{}]
+        active = [p for p in periods if p.get("start", 0) <= now_ms <= p.get("end", float("inf"))]
+        if not active:
+            continue
+        texts = (alert.get("header_text") or alert.get("description_text") or {}).get("translation", [])
+        text = (next((t for t in texts if t.get("language") == "fi"), texts[0] if texts else {})).get("text", "").strip()
+        p = active[0]
+        if "end" in p and p["end"] - p.get("start", 0) <= 7 * 24 * 3600 * 1000:
+            acute.append(text or "Häiriötiedote")
+        else:
+            longterm += 1
+    details = acute[:5] + ([f"Pitkäaikaisia muutoksia (esim. suljetut pysäkit): {longterm}"] if longterm else [])
+    return {
+        "state": "issue" if acute else "ok",
+        "summary": (f"{len(acute)} häiriötiedote" if len(acute) == 1 else f"{len(acute)} häiriötiedotetta") if acute else "Ei lyhytaikaisia häiriöitä",
         "details": details,
     }
 
@@ -219,6 +289,8 @@ ADAPTERS = {
     "fingrid": check_fingrid,
     "telia": check_telia,
     "nordea": check_nordea,
+    "digitraffic": check_digitraffic,
+    "nysse": check_nysse,
 }
 
 

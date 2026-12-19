@@ -1,5 +1,5 @@
 {
-  "_ohje": "Lisää uusi palvelu kopioimalla yksi rivi. Tyypit: statuspage (Atlassian Statuspage -tilasivu), http (tarkistaa vain, että sivu vastaa) sekä omat tarkistukset m365, elisa, elenia, fingrid, telia ja nordea.",
+  "_ohje": "Lisää uusi palvelu kopioimalla yksi rivi. Tyypit: statuspage (Atlassian Statuspage -tilasivu), http (tarkistaa vain, että sivu vastaa) sekä omat tarkistukset m365, elisa, elenia, fingrid, telia, nordea, digitraffic ja nysse.",
   "services": [
     {
       "id": "claude",
@@ -64,6 +64,28 @@
       "name": "Bank Norwegian verkkopankki",
       "type": "http",
       "url": "https://www.banknorwegian.fi/login/"
+    },
+    {
+      "id": "tieliikenne",
+      "name": "Tieliikenne, Tampereen seutu",
+      "type": "digitraffic",
+      "url": "https://liikennetilanne.fintraffic.fi/",
+      "municipalities": [
+        "Tampere",
+        "Pirkkala",
+        "Nokia",
+        "Ylöjärvi",
+        "Kangasala",
+        "Lempäälä",
+        "Orivesi",
+        "Vesilahti"
+      ]
+    },
+    {
+      "id": "nysse",
+      "name": "Nysse joukkoliikenne",
+      "type": "nysse",
+      "url": "https://www.nysse.fi/"
     }
   ]
 }

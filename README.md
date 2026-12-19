@@ -9,6 +9,9 @@ Nyt seurataan:
 - Elenian sähköverkko, Pirkkala (Elenian katkokartta: viat ja käynnissä olevat huoltokatkot)
 - Fingridin kantaverkko (sähköjärjestelmän tila, avoin data 209)
 - Telian matkapuhelinverkko (Telian meneillään olevat häiriötiedotteet, jotka koskevat mobiiliverkkoa)
+- Nordean ja Bank Norwegianin verkkopankit (kirjautumissivu vastaa; Nordealta myös huoltokatkot)
+- Tieliikenne Tampereen kaupunkiseudulla (Fintrafficin Digitraffic-liikennetiedotteet valtion teillä)
+- Nysse (ITS Factoryn GTFS-RT-häiriötiedotteet)
 
 ## Miten se toimii
 
@@ -26,7 +29,7 @@ Lisää rivi `services.json`-tiedostoon. Esimerkkejä:
 Tyypit:
 - `statuspage`: palvelu, jolla on Atlassian Statuspage -tilasivu (moni palvelu käyttää tätä).
 - `http`: tarkistaa vain, että sivu vastaa.
-- `m365`, `elisa`, `elenia`, `fingrid`, `telia`: näille palveluille tehdyt omat tarkistukset.
+- `m365`, `elisa`, `elenia`, `fingrid`, `telia`, `nordea`, `digitraffic`, `nysse`: näille palveluille tehdyt omat tarkistukset.
 
 ## Huomioita
 
