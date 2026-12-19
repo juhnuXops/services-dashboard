@@ -1,0 +1,24 @@
+{
+  "_ohje": "Lisää uusi palvelu kopioimalla yksi rivi. Tyypit: statuspage (Atlassian Statuspage -tilasivu), m365, elisa, http (tarkistaa vain, että sivu vastaa).",
+  "services": [
+    {
+      "id": "claude",
+      "name": "Anthropic Claude",
+      "type": "statuspage",
+      "url": "https://status.claude.com"
+    },
+    {
+      "id": "m365",
+      "name": "Microsoft 365",
+      "type": "m365",
+      "url": "https://status.cloud.microsoft"
+    },
+    {
+      "id": "elisa",
+      "name": "Elisa laajakaista (33960 Pirkkala)",
+      "type": "elisa",
+      "url": "https://elisa.fi/asiakastiedotteet/tiedote/?tag=elisa.fi%3Adisturbance",
+      "keywords": ["Pirkkala"]
+    }
+  ]
+}
