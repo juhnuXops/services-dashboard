@@ -4,6 +4,7 @@
 Ajetaan GitHub Actionsissa. Käyttää vain Pythonin vakiokirjastoa.
 Tila on aina yksi näistä: ok, issue, unknown.
 """
+import gzip
 import json
 import re
 import sys
@@ -226,9 +227,12 @@ def check_digitraffic(svc):
     url = ("https://tie.digitraffic.fi/api/traffic-message/v1/messages?inactiveHours=0"
            "&includeAreaGeometry=false&situationType=TRAFFIC_ANNOUNCEMENT&situationType=ROAD_WORK")
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Digitraffic-User": "services-dashboard",
-                                               "Accept": "application/json", "Accept-Encoding": "identity"})
+                                               "Accept": "application/json", "Accept-Encoding": "gzip"})
     with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
+        body = resp.read()
+        if resp.headers.get("Content-Encoding") == "gzip":
+            body = gzip.decompress(body)  # Digitraffic vaatii gzip-pakkauksen
+        data = json.loads(body.decode("utf-8"))
     wanted = {m.lower() for m in svc.get("municipalities", [])}
     incidents, roadworks = [], 0
     for feature in data.get("features", []):
