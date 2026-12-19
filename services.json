@@ -1,5 +1,5 @@
 {
-  "_ohje": "Lisää uusi palvelu kopioimalla yksi rivi. Tyypit: statuspage (Atlassian Statuspage -tilasivu), m365, elisa, http (tarkistaa vain, että sivu vastaa).",
+  "_ohje": "Lisää uusi palvelu kopioimalla yksi rivi. Tyypit: statuspage (Atlassian Statuspage -tilasivu), http (tarkistaa vain, että sivu vastaa) sekä omat tarkistukset m365, elisa, elenia, fingrid ja telia.",
   "services": [
     {
       "id": "claude",
@@ -18,7 +18,39 @@
       "name": "Elisa laajakaista (33960 Pirkkala)",
       "type": "elisa",
       "url": "https://elisa.fi/asiakastiedotteet/tiedote/?tag=elisa.fi%3Adisturbance",
-      "keywords": ["Pirkkala"]
+      "keywords": [
+        "Pirkkala"
+      ]
+    },
+    {
+      "id": "elenia",
+      "name": "Elenia sähköverkko (Pirkkala)",
+      "type": "elenia",
+      "url": "https://katkokartta.elenia.fi/kartta/",
+      "areas": [
+        "Pirkkala"
+      ]
+    },
+    {
+      "id": "fingrid",
+      "name": "Fingrid kantaverkko",
+      "type": "fingrid",
+      "url": "https://data.fingrid.fi/fi/datasets/209"
+    },
+    {
+      "id": "telia",
+      "name": "Telia matkapuhelinverkko",
+      "type": "telia",
+      "url": "https://www.telia.fi/asiakastuki/kuuluvuuskartta?appmode=outage",
+      "keywords": [
+        "matkapuhelin",
+        "mobiili",
+        "4g",
+        "5g",
+        "puhelu",
+        "tekstiviest",
+        "hätäpuhel"
+      ]
     }
   ]
 }

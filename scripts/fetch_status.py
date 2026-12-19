@@ -104,11 +104,81 @@ def check_http(svc):
     }
 
 
+def check_elenia(svc):
+    """Elenian sähkökatkokartta: viat (fc) ja käynnissä olevat huoltokatkot (pc) kunnittain."""
+    raw = get("https://katkokartta.elenia.fi/kartta/geoserver-api/GetApplicationData")
+    data = json.loads(raw) if isinstance(raw, str) else raw  # vastaus on JSON-merkkijonon sisällä
+    areas = data["scopes"]["p"]["areas"]
+    wanted = {a.lower() for a in svc.get("areas", [])}
+    local = [a for a in areas if a.get("label", "").lower() in wanted]
+    if wanted and not local:
+        raise ValueError("aluetta ei löytynyt Elenian datasta: " + ", ".join(svc["areas"]))
+    details = []
+    for a in local:
+        if a.get("fc"):
+            details.append(f"{a['label']}: {a['fc']} vikaa, {a.get('fcc', 0)} asiakasta ilman sähköä")
+        if a.get("pc"):
+            details.append(f"{a['label']}: {a['pc']} huoltokatkoa käynnissä, {a.get('pcc', 0)} asiakasta")
+    total = get("https://katkokartta.elenia.fi/kartta/geoserver-api/content/outageTableData.json")
+    fr = total.get("p", {}).get("summary", {}).get("faultrunning", {})
+    elenia_note = f"Koko Elenian verkossa: {fr.get('nr', '?')} vikaa, {fr.get('customers', '?')} asiakasta ilman sähköä"
+    return {
+        "state": "issue" if details else "ok",
+        "summary": "Sähkökatko alueella" if details else "Ei sähkökatkoja alueella",
+        "details": details + [elenia_note],
+    }
+
+
+FINGRID_STATES = {
+    1: ("ok", "Normaali (vihreä)"),
+    2: ("issue", "Vaarantunut (keltainen)"),
+    3: ("issue", "Häiriintynyt, kulutusta kytketty irti (punainen)"),
+    4: ("issue", "Vakava häiriö tai laaja sähkökatko (musta)"),
+    5: ("issue", "Verkkoa palautetaan vakavan häiriön jälkeen (sininen)"),
+}
+
+
+def check_fingrid(svc):
+    """Fingridin sähköjärjestelmän tila (avoimen datan tietoaineisto 209) ilman API-avainta."""
+    _, page = get("https://data.fingrid.fi/fi/datasets/209", as_json=False)
+    m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', page, re.S)
+    rows = json.loads(m.group(1))["props"]["pageProps"]["datasetDataJson"]["data"]
+    latest = max(rows, key=lambda r: r["startTime"])
+    state, label = FINGRID_STATES.get(int(latest["value"]), ("unknown", f"Tuntematon tila {latest['value']}"))
+    return {"state": state, "summary": "Sähköjärjestelmä: " + label, "details": []}
+
+
+def check_telia(svc):
+    """Telian häiriötiedotesivun 'Meneillään olevat häiriöt', suodatettuna avainsanoilla."""
+    _, page = get("https://www.telia.fi/asiakastuki/viat-ja-hairiot", as_json=False)
+    ongoing = []
+    for blob in re.findall(r"data-component-data='([^']*)'", page):
+        try:
+            cards = json.loads(unescape(blob)).get("content", [])
+        except ValueError:
+            continue
+        for card in cards:
+            if card.get("cardTitle", {}).get("title", "").lower().startswith("meneill"):
+                ongoing += [a.get("title", "").strip() for a in card.get("articles", [])]
+    keywords = [k.lower() for k in svc.get("keywords", [])]
+    relevant = [t for t in ongoing if not keywords or any(k in t.lower() for k in keywords)]
+    others = len(ongoing) - len(relevant)
+    details = relevant + ([f"Muita Telian häiriöitä käynnissä: {others}"] if others else [])
+    return {
+        "state": "issue" if relevant else "ok",
+        "summary": f"{len(relevant)} häiriö(tä) matkapuhelinverkossa" if relevant else "Ei häiriötiedotteita matkapuhelinverkosta",
+        "details": details,
+    }
+
+
 ADAPTERS = {
     "statuspage": check_statuspage,
     "m365": check_m365,
     "elisa": check_elisa,
     "http": check_http,
+    "elenia": check_elenia,
+    "fingrid": check_fingrid,
+    "telia": check_telia,
 }
 
 

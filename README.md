@@ -6,6 +6,9 @@ Nyt seurataan:
 - Anthropic Claude (status.claude.com)
 - Microsoft 365 (status.cloud.microsoft)
 - Elisan laajakaista, postinumero 33960 (Elisan häiriötiedotteet, joissa mainitaan Pirkkala)
+- Elenian sähköverkko, Pirkkala (Elenian katkokartta: viat ja käynnissä olevat huoltokatkot)
+- Fingridin kantaverkko (sähköjärjestelmän tila, avoin data 209)
+- Telian matkapuhelinverkko (Telian meneillään olevat häiriötiedotteet, jotka koskevat mobiiliverkkoa)
 
 ## Miten se toimii
 
@@ -23,9 +26,9 @@ Lisää rivi `services.json`-tiedostoon. Esimerkkejä:
 Tyypit:
 - `statuspage`: palvelu, jolla on Atlassian Statuspage -tilasivu (moni palvelu käyttää tätä).
 - `http`: tarkistaa vain, että sivu vastaa.
-- `m365`, `elisa`: näille palveluille tehdyt omat tarkistukset.
+- `m365`, `elisa`, `elenia`, `fingrid`, `telia`: näille palveluille tehdyt omat tarkistukset.
 
 ## Huomioita
 
-- Microsoftin ja Elisan rajapinnat eivät ole virallisesti dokumentoituja, joten ne voivat muuttua. Silloin kortti näyttää "Ei tietoa".
+- Microsoftin, Elisan, Elenian ja Telian tietolähteet eivät ole virallisesti dokumentoituja, joten ne voivat muuttua. Silloin kortti näyttää "Ei tietoa".
 - GitHub pysäyttää ajastetut ajot julkisessa repossa, jos repoon ei ole tehty muutoksia 60 päivään. Ajon saa takaisin päälle Actions-välilehdeltä.
