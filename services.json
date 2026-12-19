@@ -1,5 +1,5 @@
 {
-  "_ohje": "Lisää uusi palvelu kopioimalla yksi rivi. Tyypit: statuspage (Atlassian Statuspage -tilasivu), http (tarkistaa vain, että sivu vastaa) sekä omat tarkistukset m365, elisa, elenia, fingrid ja telia.",
+  "_ohje": "Lisää uusi palvelu kopioimalla yksi rivi. Tyypit: statuspage (Atlassian Statuspage -tilasivu), http (tarkistaa vain, että sivu vastaa) sekä omat tarkistukset m365, elisa, elenia, fingrid, telia ja nordea.",
   "services": [
     {
       "id": "claude",
@@ -51,6 +51,19 @@
         "tekstiviest",
         "hätäpuhel"
       ]
+    },
+    {
+      "id": "nordea",
+      "name": "Nordea verkkopankki",
+      "type": "nordea",
+      "url": "https://www.nordea.fi/henkiloasiakkaat/tuki/hairiotiedotteet.html",
+      "check_url": "https://netbank.nordea.fi/login/"
+    },
+    {
+      "id": "banknorwegian",
+      "name": "Bank Norwegian verkkopankki",
+      "type": "http",
+      "url": "https://www.banknorwegian.fi/login/"
     }
   ]
 }

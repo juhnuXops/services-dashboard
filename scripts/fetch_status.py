@@ -7,6 +7,7 @@ Tila on aina yksi näistä: ok, issue, unknown.
 import json
 import re
 import sys
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from html import unescape
@@ -95,13 +96,51 @@ def check_elisa(svc):
     }
 
 
+def probe(url):
+    """Tarkistaa, että sivu vastaa. Palauttaa (state, kuvaus).
+
+    5xx, aikakatkaisu ja yhteysvirhe = häiriö. Muut 4xx-vastaukset (esim. bottisuojaus) = ei tietoa,
+    koska ne kertovat yleensä palvelun torjuvan automaattisen haun, eivät katkosta.
+    """
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (services-dashboard)", "Accept": "text/html,*/*"})
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            return "ok", f"Sivu vastaa (HTTP {resp.status})"
+    except urllib.error.HTTPError as exc:
+        if exc.code >= 500:
+            return "issue", f"Sivu palauttaa virheen (HTTP {exc.code})"
+        return "unknown", f"Sivu esti tarkistuksen (HTTP {exc.code})"
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        return "issue", f"Sivu ei vastaa ({getattr(exc, 'reason', exc)})"
+
+
 def check_http(svc):
-    status, _ = get(svc["url"], as_json=False)
-    return {
-        "state": "ok" if 200 <= status < 400 else "issue",
-        "summary": f"Sivu vastaa (HTTP {status})",
-        "details": [],
-    }
+    state, text = probe(svc.get("check_url", svc["url"]))
+    return {"state": state, "summary": text, "details": []}
+
+
+NORDEA_INTRO = "Tällä sivulla kerromme mahdollisista ennalta suunnitelluista palvelukatkoista"
+
+
+def check_nordea(svc):
+    """Nordean verkkopankin kirjautumissivu + häiriötiedotesivun suunnitellut huoltokatkot."""
+    state, text = probe(svc["check_url"])
+    details = []
+    try:
+        _, page = get("https://www.nordea.fi/henkiloasiakkaat/tuki/hairiotiedotteet.html", as_json=False)
+        m = re.search(r"<h2>\s*Ajankohtaista häiriöistä ja palvelukatkoista\s*</h2>(.*?)</article>", page, re.S)
+        if m:
+            paragraphs = [strip_html(p) for p in re.split(r"</p>|<br\s*/?>|</li>|</h[3-6]>", m.group(1))]
+            notices = [p for p in paragraphs if p and not p.startswith(NORDEA_INTRO)]
+            details += [f"Huoltotiedote: {n}" for n in notices[:4]]
+        else:
+            details.append("Huoltotiedotesivun rakenne on muuttunut")
+    except Exception as exc:
+        details.append(f"Huoltotiedotteita ei saatu haettua ({exc})")
+    summary = "Verkkopankki vastaa" if state == "ok" else text
+    if state == "ok" and not any(d.startswith("Huoltotiedote") for d in details):
+        summary += ", ei ilmoitettuja huoltokatkoja"
+    return {"state": state, "summary": summary, "details": details}
 
 
 def check_elenia(svc):
@@ -179,6 +218,7 @@ ADAPTERS = {
     "elenia": check_elenia,
     "fingrid": check_fingrid,
     "telia": check_telia,
+    "nordea": check_nordea,
 }
 
 
